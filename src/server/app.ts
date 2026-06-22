@@ -1,0 +1,23 @@
+import express from "express";
+import cors from "cors";
+import helmet from "helmet";
+import compression from "compression";
+import rateLimit from "express-rate-limit";
+import { authMiddleware } from "./middleware";
+import { authRouter } from "./routers/auth";
+import { workspaceRouter } from "./routers/workspace";
+import { channelRouter } from "./routers/channel";
+import { messageRouter } from "./routers/message";
+
+export const app = express();
+app.use(helmet());
+app.use(cors());
+app.use(compression());
+app.use(express.json({ limit: "10mb" }));
+app.use(rateLimit({ windowMs: 60000, max: 100, standardHeaders: true, legacyHeaders: false }));
+app.use(authMiddleware);
+app.use("/api/auth", authRouter);
+app.use("/api/workspaces", workspaceRouter);
+app.use("/api/channels", channelRouter);
+app.use("/api/messages", messageRouter);
+app.get("/api/health", (_req, res) => { res.json({ status: "ok" }); });

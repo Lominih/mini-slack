@@ -1,0 +1,68 @@
+generator client {
+  provider = "prisma-client-js"
+  output   = "../src/generated/prisma"
+}
+datasource db {
+  provider = "sqlite"
+  url      = env("DATABASE_URL")
+}
+model User {
+  id        String   @id @default(uuid())
+  email     String   @unique
+  name      String
+  password  String
+  avatar    String?
+  status    String   @default("online")
+  lastSeenAt DateTime @default(now())
+  createdAt DateTime @default(now())
+  sentMessages Message[]
+  memberships  Membership[]
+}
+model Workspace {
+  id        String   @id @default(uuid())
+  name      String
+  slug      String   @unique
+  ownerId   String
+  createdAt DateTime @default(now())
+  channels  Channel[]
+  memberships Membership[]
+  @@index([ownerId])
+}
+model Membership {
+  id          String    @id @default(uuid())
+  workspaceId String
+  userId      String
+  role        String    @default("member")
+  workspace   Workspace @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+  user        User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  @@unique([workspaceId, userId])
+}
+model Channel {
+  id          String   @id @default(uuid())
+  workspaceId String
+  name        String
+  description String?
+  type        String   @default("public")
+  authorId    String
+  createdAt   DateTime @default(now())
+  workspace   Workspace @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+  messages    Message[]
+  @@index([workspaceId])
+  @@unique([workspaceId, name])
+}
+model Message {
+  id         String   @id @default(uuid())
+  channelId  String
+  authorId   String
+  content    String
+  edited     Boolean  @default(false)
+  parentId   String?
+  createdAt  DateTime @default(now())
+  channel    Channel  @relation(fields: [channelId], references: [id], onDelete: Cascade)
+  author     User     @relation(fields: [authorId], references: [id])
+  replies    Message[] @relation("MessageReplies")
+  parent     Message? @relation("MessageReplies", fields: [parentId], references: [id])
+  @@index([channelId])
+  @@index([authorId])
+  @@index([createdAt])
+}
